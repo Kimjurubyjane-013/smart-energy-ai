@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -18,6 +17,9 @@ htmlcov/
 .env
 .env.*
 !.env.example
+
+# Vercel
+.vercel/
 
 # Jupyter
 .ipynb_checkpoints/
