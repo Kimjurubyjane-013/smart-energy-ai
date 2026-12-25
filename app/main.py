@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import joblib
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pydantic import Field
 
 from fastapi import FastAPI, HTTPException
@@ -196,3 +196,102 @@ def predict_from_history(request: HistoryPredictionRequest):
         "model": "LightGBM",
         "input_hours": 168
     }
+
+# Dashboard assets and historical observations
+from functools import lru_cache
+from fastapi.staticfiles import StaticFiles
+
+
+@lru_cache(maxsize=1)
+def dashboard_observations():
+    data = pd.read_csv(BASE_DIR / "data" / "processed" / "hourly_energy.csv",
+                       parse_dates=["datetime"])
+    data = data.sort_values("datetime")
+    data = data.dropna(subset=["datetime", "energy_kwh"])
+    data = data[data["energy_kwh"].map(isfinite) & (data["energy_kwh"] >= 0)]
+    if "valid_minutes" in data.columns:
+        data = data[data["valid_minutes"] == 60]
+    groups = (data["datetime"].diff() != pd.Timedelta(hours=1)).cumsum()
+    for _, segment in reversed(list(data.groupby(groups))):
+        if len(segment) >= 169:
+            return [
+                {"timestamp": row.datetime.isoformat(), "energy_kwh": float(row.energy_kwh)}
+                for row in segment.tail(169).itertuples()
+            ]
+    return []
+
+
+@app.get("/dashboard-data")
+def get_dashboard_data():
+    try:
+        return {"observations": dashboard_observations(), "source": "Bundled household dataset"}
+    except FileNotFoundError:
+        raise HTTPException(status_code=503, detail="Historical dataset is unavailable")
+
+
+@lru_cache(maxsize=1)
+def consumption_observations():
+    data = pd.read_csv(BASE_DIR / "data" / "processed" / "hourly_energy.csv",
+                       parse_dates=["datetime"])
+    valid = data["energy_kwh"].notna() & data["energy_kwh"].map(isfinite)
+    valid &= data["energy_kwh"] >= 0
+    if "valid_minutes" in data.columns:
+        valid &= data["valid_minutes"] == 60
+    return data.loc[valid, ["datetime", "energy_kwh"]].sort_values("datetime")
+
+
+@app.get("/consumption-data")
+def get_consumption_data(start: date | None = None, end: date | None = None):
+    try:
+        data = consumption_observations()
+    except FileNotFoundError:
+        raise HTTPException(status_code=503, detail="Historical dataset is unavailable")
+    if data.empty:
+        raise HTTPException(status_code=503, detail="No complete hourly observations are available")
+    first = data["datetime"].iloc[0].date()
+    last = data["datetime"].iloc[-1].date()
+    end = end or last
+    if start is None:
+        start = max(first, end - timedelta(days=6)) if end >= first + timedelta(days=6) else min(first, end)
+    if start > end:
+        raise HTTPException(status_code=400, detail="Start date must be on or before end date")
+    selected = data[(data["datetime"].dt.date >= start) & (data["datetime"].dt.date <= end)].copy()
+    daily = (end - start).days > 7
+    if daily:
+        trend = selected.groupby(selected["datetime"].dt.normalize())["energy_kwh"].mean()
+        points = [{"timestamp": t.isoformat(), "energy_kwh": float(v)} for t, v in trend.items()]
+    else:
+        points = [{"timestamp": r.datetime.isoformat(), "energy_kwh": float(r.energy_kwh)}
+                  for r in selected.itertuples()]
+    hours = selected.groupby(selected["datetime"].dt.hour)["energy_kwh"].mean()
+    weekdays = selected.groupby(selected["datetime"].dt.day_of_week)["energy_kwh"].mean()
+    peaks = selected.nlargest(5, "energy_kwh")
+    return {
+        "bounds": {"start": first.isoformat(), "end": last.isoformat()},
+        "range": {"start": start.isoformat(), "end": end.isoformat()},
+        "resolution": "daily_mean" if daily else "hourly",
+        "count": len(selected),
+        "mean_kwh": float(selected["energy_kwh"].mean()) if len(selected) else None,
+        "max_kwh": float(selected["energy_kwh"].max()) if len(selected) else None,
+        "trend": points,
+        "hourly_profile": [{"hour": int(h), "mean_kwh": float(v)} for h, v in hours.items()],
+        "weekday_profile": [{"weekday": int(d), "mean_kwh": float(v)} for d, v in weekdays.items()],
+        "peaks": [{"timestamp": r.datetime.isoformat(), "energy_kwh": float(r.energy_kwh)}
+                  for r in peaks.itertuples()],
+    }
+
+
+@app.get("/model-insights")
+def get_model_insights():
+    gains = model.booster_.feature_importance(importance_type="gain")
+    return {
+        "model": "LightGBM",
+        "importance_type": "gain",
+        "features": sorted(
+            [{"name": name, "gain": float(gain)} for name, gain in zip(feature_columns, gains)],
+            key=lambda item: item["gain"], reverse=True
+        ),
+    }
+
+
+app.mount("/dashboard", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="dashboard")

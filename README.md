@@ -30,31 +30,30 @@ The model was trained using the UCI Individual Household Electric Power Consumpt
 
 
 
-\## Model Performance
+## Model performance
 
+An independent audit reproduced the saved LightGBM model's metrics from the
+bundled hourly CSV using the reconstructed chronological split described below.
+The numerical results agree with the previously documented values at four
+decimal places.
 
+| Test metric | Independently calculated | Previously documented |
+|---|---:|---:|
+| MAE (kWh) | 0.3205809554 | 0.3206 |
+| RMSE (kWh) | 0.4642010179 | 0.4642 |
+| R-squared (R^2) | 0.5692648198 | 0.5693 |
 
-Final evaluation on the chronological holdout test set:
+The reconstructed validation results for LightGBM are MAE 0.3745 kWh,
+RMSE 0.5380 kWh and R-squared 0.6348. R-squared is a coefficient of
+determination, not an accuracy percentage.
 
+These results establish numerical reproducibility under the assumptions below.
+They do not establish the complete provenance of the original experiment.
 
+### Validation model comparison
 
-| Metric | Result |
-
-|---|---:|
-
-| MAE | 0.3206 |
-
-| RMSE | 0.4642 |
-
-| R² | 0.5693 |
-
-
-
-The model was selected based on validation performance before final test evaluation.
-
-
-
-\### Validation Model Comparison
+The table preserves the previously documented comparison. The independent
+audit reproduced the LightGBM and persistence validation metrics only.
 
 
 
@@ -150,7 +149,7 @@ Interactive API documentation is available at `/docs`.
 
 ```bash
 
-git clone https://github.com/YOUR\_USERNAME/smart-energy-ai.git
+git clone https://github.com/Kimjurubyjane-013/smart-energy-ai.git
 
 cd smart-energy-ai
 
@@ -356,21 +355,50 @@ smart-energy-ai/
 
 
 
-\## Forecasting Methodology
+## Forecasting methodology and audit provenance
 
+The evaluation is rolling one-hour-ahead forecasting. For each target hour,
+the model uses the preceding 168 observed hourly readings. Later validation
+and test predictions may therefore use earlier actual observations from those
+periods. Predictions are not recursively fed back into the model.
 
+The audit reconstructed features from the saved CSV and the API's 19 feature
+definitions. Calendar features refer to the target hour. Lags use the original
+hourly grid, and rolling means and sample standard deviations use the preceding
+24 or 168 hours, shifted by one hour. Rows lacking a target or complete
+features were excluded. Recorded partial hours were retained when nonmissing.
+No missing readings were imputed.
 
-This project uses chronological training, validation and test splits (70/15/15).
+The reconstructed split applies 70% and 85% floor boundaries to the 31,623
+feature-ready rows in chronological order. Date ranges are inclusive and may
+contain gaps from excluded rows.
 
+| Split | Rows | First target hour | Last target hour |
+|---|---:|---|---|
+| Training | 22,136 | 2006-12-23 18:00 | 2009-09-17 04:00 |
+| Validation | 4,743 | 2009-09-17 05:00 | 2010-04-20 11:00 |
+| Test | 4,744 | 2010-04-20 12:00 | 2010-11-26 20:00 |
 
+The reconstructed test split includes six targets with fewer than 60 valid
+minutes. Their inclusion follows the nonmissing-value rule used in this audit.
+The original handling of partially observed hours is unknown, including how
+they were treated in historical feature windows.
 
-It performs rolling one-step-ahead forecasting: each prediction uses the preceding 168 observed hourly readings. Validation and test features use actual past observations.
+### Provenance limitations
 
+The original split indices, evaluation scripts, saved test predictions and
+`results/evaluation_report.json` are missing from the available repository.
+The saved model's tree training count matches the reconstructed training count,
+and the validation and test metrics match the documented rounded results.
+These checks do not prove exact original split membership.
 
+The earlier documentation states that model selection used validation
+performance. Without original training and tuning records, complete test-set
+isolation cannot be independently established. Numerical reproduction and
+experimental provenance are separate findings.
 
-The reported test metrics evaluate the final LightGBM model on the held-out chronological test period.
-
-
+The evaluation concerns one household. It does not establish performance for
+other households or national electricity grids.
 
 \## Limitations
 

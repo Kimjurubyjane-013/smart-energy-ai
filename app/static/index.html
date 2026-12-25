@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17130F">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('energy-theme') === 'light' ? 'light' : 'dark'; }
+    catch { document.documentElement.dataset.theme = 'dark'; }
+  </script>
+  <title>ENERGY OS · Smart Energy Forecasting Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="brand.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="app-shell" id="app-shell">
+    <button class="drawer-backdrop" id="drawer-backdrop" aria-label="Close navigation" tabindex="-1" hidden></button>
+    <aside class="sidebar" id="sidebar" aria-label="Application sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="brand.svg" width="42" height="42" alt="">
+          <div class="brand-copy"><strong>ENERGY OS</strong><span>Intelligence workspace</span></div>
+        </div>
+        <button id="drawer-close" class="icon-button drawer-close" aria-label="Close navigation" type="button"><span data-icon="close"></span></button>
+        <button id="sidebar-toggle" class="icon-button" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true"><span data-icon="panel"></span></button>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav aria-label="Workspace navigation">
+        <a class="nav-link active" href="#overview" data-view="overview" aria-label="Overview" data-tip="Overview"><span data-icon="grid"></span><span class="nav-text">Overview</span></a>
+        <a class="nav-link" href="#forecast" data-view="forecast" aria-label="Forecast" data-tip="Forecast"><span data-icon="bolt"></span><span class="nav-text">Forecast</span></a>
+        <a class="nav-link" href="#consumption" data-view="consumption" aria-label="Consumption" data-tip="Consumption"><span data-icon="pulse"></span><span class="nav-text">Consumption</span></a>
+        <a class="nav-link" href="#model" data-view="model" aria-label="Model Insights" data-tip="Model Insights"><span data-icon="layers"></span><span class="nav-text">Model Insights</span></a>
+      </nav>
+      <div class="nav-label docs-label">DEVELOPER</div>
+      <a class="nav-link" href="/docs" aria-label="API Documentation" data-tip="API Documentation"><span data-icon="code"></span><span class="nav-text">API Documentation</span></a>
+      <div class="sidebar-footer"><div class="footer-icon" data-icon="activity"></div><div class="footer-copy"><strong>Energy workspace</strong><span>Household analytics</span></div></div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="header-left">
+          <button id="mobile-toggle" class="icon-button mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span><span>Menu</span></button>
+          <span class="header-divider"></span>
+          <span class="breadcrumb">Workspace <span>/</span> <strong id="current-page">Overview</strong></span>
+        </div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme"><span id="theme-icon" aria-hidden="true"></span><span id="theme-label">Light theme</span></button>
+      </header>
+      <main id="main-content" tabindex="-1">
+        <section class="view" id="overview" aria-labelledby="overview-title">
+          <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> ENERGY INTELLIGENCE</div>
+            <h1 id="overview-title">Energy overview</h1>
+            <p>Smart Energy Forecasting Intelligence for your household.</p>
+          </div>
+          <article class="forecast-hero">
+            <div class="hero-copy">
+              <div class="hero-label"><span data-icon="bolt"></span> NEXT-HOUR FORECAST</div>
+              <div class="hero-value" id="next-value">— <small>kWh</small></div>
+              <div class="hero-time"><span data-icon="clock"></span><span id="next-time">Awaiting forecast</span></div>
+              <a class="hero-link" href="#forecast">Open forecast workspace <span data-icon="arrow"></span></a>
+            </div>
+            <div class="donut-visual" id="overview-donut"><p class="caption">Loading consumption breakdown…</p></div>
+          </article>
+          <div id="notice" role="status" class="notice"><span class="loading-spinner"></span> Loading historical observations…</div>
+          <div class="stats-grid">
+            <article class="stat"><div class="stat-label"><span data-icon="pulse"></span>Latest consumption</div><div class="stat-value" id="latest-value">—</div><div class="caption" id="latest-time">Latest observation</div></article>
+            <article class="stat"><div class="stat-label"><span data-icon="activity"></span>24-hour average</div><div class="stat-value" id="average-value">—</div><div class="caption">Mean hourly consumption</div></article>
+            <a class="stat stat-link" href="#model"><div class="stat-label"><span data-icon="layers"></span>Model error · MAE</div><div class="stat-value">0.3206 <small>kWh</small></div><div class="caption">Holdout evaluation <span aria-hidden="true">↗</span></div></a>
+          </div>
+          <div id="overview-charts" class="chart-stack"></div>
+        </section>
+        <section class="view" id="forecast" aria-labelledby="forecast-title" hidden>
+          <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> PREDICTION TOOLS</div>
+            <h1 id="forecast-title">Forecast workspace</h1><p>Estimate the next hour from 168 consecutive hourly readings.</p>
+          </div>
+          <div class="forecast-layout">
+          <form class="panel form-card" id="forecast-form">
+            <div class="panel-heading"><div><h2>Forecast inputs</h2><p>Enter readings in chronological order, oldest first.</p></div></div>
+            <label for="timestamp">Last observation time</label>
+            <input id="timestamp" type="datetime-local" step="3600" required>
+            <p class="caption">Use an exact hour in observation time. No time zone is sent.</p>
+            <label for="readings">Hourly readings (kWh)</label>
+            <textarea id="readings" rows="8" required placeholder="Enter 168 values separated by commas or new lines"></textarea>
+            <div class="form-meta"><span id="reading-count">0 / 168 readings</span><button type="button" class="text-button" id="reset-sample">Restore sample data</button></div>
+            <button class="primary" id="submit-forecast" type="submit">Generate forecast <span data-icon="arrow"></span></button>
+            <div id="form-result" role="status" class="form-result"></div>
+          </form>
+          <section class="panel forecast-output" id="forecast-output" aria-labelledby="result-title" tabindex="-1">
+            <div class="panel-kicker">ONE-HOUR-AHEAD PREDICTION</div>
+            <h2 id="result-title">Forecast result</h2>
+            <div class="forecast-empty" id="result-empty">
+              <svg class="empty-illustration" viewBox="0 0 260 110" aria-hidden="true">
+                <path class="empty-grid" d="M10 25h240M10 55h240M10 85h240M50 10v90M100 10v90M150 10v90M200 10v90"/>
+                <path class="empty-line" d="M12 78 39 65 61 73 86 45 108 53 132 35 153 48 181 29"/>
+                <path class="empty-future" d="m181 29 37-10"/>
+                <circle class="empty-point" cx="218" cy="19" r="5"/>
+              </svg>
+              <h3>Your next-hour forecast</h3>
+              <p>Submit valid hourly readings to see the prediction and its input history here.</p>
+            </div>
+            <div id="result-content" hidden>
+              <div class="result-value" id="result-value"></div>
+              <p class="caption" id="result-time"></p><span class="forecast-status">Forecast generated</span>
+              <div class="result-context"><div><span>Last observed</span><strong id="result-last"></strong></div><div><span>Change from last</span><strong id="result-delta"></strong></div></div>
+              <p class="caption">The model predicts one hour ahead using the submitted observations. Hourly average kW is numerically equivalent to kWh over that hour.</p>
+              <h3>Input history and forecast</h3>
+              <div class="chart-wrap" id="forecast-chart" tabindex="0" role="group" aria-label="Submitted history and next-hour forecast. Use arrow keys to inspect."></div>
+              <div class="legend"><span><i class="legend-line"></i>Submitted history</span><span><i class="legend-dot"></i>Forecast</span></div>
+            </div>
+          </section>
+          </div>
+        </section>
+        <section class="view" id="consumption" aria-labelledby="consumption-title" hidden>
+          <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> ENERGY ANALYTICS</div>
+            <h1 id="consumption-title">Consumption</h1><p>Explore historical usage, peaks and recurring patterns across a selected period.</p>
+          </div>
+          <div class="panel filter-panel">
+            <form id="consumption-filter" class="filter-form">
+              <label>From <input id="date-start" type="date" required></label>
+              <label>Through <input id="date-end" type="date" required></label>
+              <button class="primary" type="submit">Apply dates</button>
+            </form>
+            <p class="caption">Includes complete hourly observations only. Missing and partial hours are excluded.</p>
+            <p id="consumption-status" class="caption" role="status">Loading historical data…</p>
+          </div>
+          <div id="consumption-results" class="chart-stack" hidden>
+            <div class="stats-grid">
+              <div class="stat"><div class="stat-label">Mean hourly consumption</div><div class="stat-value" id="consumption-mean"></div></div>
+              <div class="stat"><div class="stat-label">Maximum hourly consumption</div><div class="stat-value" id="consumption-max"></div></div>
+              <div class="stat"><div class="stat-label">Complete hours</div><div class="stat-value" id="consumption-count"></div></div>
+            </div>
+            <article class="panel"><div class="panel-kicker">SELECTED PERIOD</div><h2>Consumption trend</h2><p class="caption" id="consumption-resolution"></p>
+              <div class="chart-wrap" id="consumption-chart" tabindex="0" role="group" aria-label="Consumption trend. Use arrow keys to inspect."></div>
+            </article>
+            <div class="analysis-grid">
+              <article class="panel"><div class="panel-kicker">DAILY PATTERN</div><h2>Average by hour</h2><p class="caption">Mean kWh for each hour of the day.</p><div id="hour-profile" class="profile-bars"></div></article>
+              <article class="panel"><div class="panel-kicker">WEEKLY PATTERN</div><h2>Average by weekday</h2><p class="caption">Mean hourly kWh by day of the week.</p><div id="weekday-profile" class="profile-bars"></div></article>
+            </div>
+            <article class="panel"><div class="panel-kicker">PEAK PERIODS</div><h2>Highest observed hours</h2><div id="peak-hours" class="profile-bars"></div></article>
+          </div>
+        </section>
+        <section class="view" id="model" aria-labelledby="model-title" hidden>
+          <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> MODEL INFORMATION</div>
+            <h1 id="model-title">Model Insights</h1><p>Understand the model, its measured errors and the features it uses.</p>
+          </div>
+          <div class="chart-stack">
+            <article class="panel prose-panel"><div class="panel-kicker">MODEL OVERVIEW</div><h2>LightGBM regressor</h2>
+              <p>Predicts one hour of household consumption from the previous 168 hourly observations. The bundled dataset covers December 2006 through November 2010 for one household.</p>
+              <p class="caption">The reconstructed training period runs from December 23, 2006 through September 17, 2009. Original split indices are unavailable.</p>
+            </article>
+            <article class="panel"><div class="panel-kicker">RECONSTRUCTED EVALUATION</div><h2>Validation and test results</h2>
+              <div class="model-metrics">
+                <div><span>MAE</span><strong>0.3745 / 0.3206</strong><p>Mean absolute error in kWh. Lower is better.</p></div>
+                <div><span>RMSE</span><strong>0.5380 / 0.4642</strong><p>Root mean squared error in kWh. Larger errors carry more weight.</p></div>
+                <div><span>R²</span><strong>0.6348 / 0.5693</strong><p>Coefficient of determination. Measures explained variation relative to a mean baseline.</p></div>
+              </div>
+              <p class="caption">Values shown as validation / test. Numerically reproduced using a reconstructed chronological split.</p>
+            </article>
+            <article class="panel"><div class="panel-kicker">SAVED MODEL</div><h2>Feature importance</h2><p class="caption">Total split gain from the saved LightGBM model. Higher gain indicates more contribution to its training splits.</p>
+              <div id="feature-importance" class="profile-bars" role="status">Loading feature importance…</div>
+            </article>
+            <article class="panel prose-panel"><div class="panel-kicker">METHODOLOGY &amp; LIMITS</div><h2>How forecasts are evaluated</h2>
+              <p>Lag features use readings from 1, 2, 3, 24, 48 and 168 hours earlier. Rolling means and standard deviations summarize the preceding 24 and 168 hours.</p>
+              <p>The audit reconstructed a chronological 70/15/15 split and evaluated rolling one-hour forecasts using past actual observations. Exact original split indices and complete tuning provenance are unavailable. Six partially observed test targets were included in the reconstruction, and their original handling is unknown.</p>
+              <p>Results from one household do not establish performance for other households or national electricity demand.</p>
+            </article>
+          </div>
+        </section>
+        <footer class="workspace-footer"><span>ENERGY OS</span><span>Smart Energy Forecasting Intelligence</span></footer>
+      </main>
+    </div>
+  </div>
+  <template id="charts-template">
+    <article class="panel chart-card">
+      <div class="panel-heading"><div><div class="panel-kicker">OBSERVATION WINDOW</div><h2>Consumption history</h2><p id="history-range">Hourly observations · kWh</p></div>
+        <div class="range-control" aria-label="Chart time range"><button data-range="24" aria-pressed="true">24h</button><button data-range="72" aria-pressed="false">72h</button><button data-range="168" aria-pressed="false">7d</button></div>
+      </div>
+      <div class="chart-wrap" id="history-chart" tabindex="0" role="group" aria-label="Consumption chart. Use left and right arrow keys to inspect readings."></div>
+      <div class="legend"><span><i class="legend-line"></i>Observed consumption</span><span id="forecast-legend" hidden><i class="legend-dot"></i><span id="forecast-legend-label">Next-hour forecast</span></span></div>
+    </article>
+    <article class="panel comparison">
+      <div class="panel-heading"><div><div class="panel-kicker">HISTORICAL BACKTEST</div><h2>Actual vs. predicted</h2><p id="comparison-time">Historical one-hour comparison</p></div><span class="tag">Backtest</span></div>
+      <div id="comparison-chart" class="comparison-chart">Waiting for historical comparison.</div>
+    </article>
+  </template>
+</body>
+</html>
