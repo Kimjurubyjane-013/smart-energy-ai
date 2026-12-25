@@ -1,13 +1,21 @@
 
-FROM python:3.12-slim
+FROM python:3.12-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Install the Linux OpenMP runtime required by LightGBM
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends libgomp1 && \
-    rm -rf /var/lib/apt/lists/*
+# Install the Linux OpenMP runtime required by LightGBM. The Trixie package
+# checksums are published at packages.debian.org/trixie/libgomp1.
+ARG DEBIAN_MIRROR=https://mirrors.kernel.org/debian
+RUN export GOMP_ARCH="$(dpkg --print-architecture)" && \
+    case "$GOMP_ARCH" in \
+      amd64) sha=72b7a1a33c48f3195efeb044111b34ae684b1e640bb6495c832443b798601cd5 ;; \
+      arm64) sha=43e84cb7971d8a4d8870cab6204e998ea4f23ee1339bb0ff556dd881bac82d25 ;; \
+      *) echo "Unsupported architecture: $GOMP_ARCH" >&2; exit 1 ;; \
+    esac && \
+    python -c 'import os, urllib.request; urllib.request.urlretrieve(os.environ["DEBIAN_MIRROR"] + "/pool/main/g/gcc-14/libgomp1_14.2.0-19_" + os.environ["GOMP_ARCH"] + ".deb", "/tmp/libgomp.deb")' && \
+    printf '%s  %s\n' "$sha" /tmp/libgomp.deb | sha256sum -c - && \
+    dpkg -i /tmp/libgomp.deb && rm /tmp/libgomp.deb
 
 WORKDIR /app
 
