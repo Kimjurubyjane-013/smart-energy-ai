@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from pydantic import Field
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from math import isfinite
@@ -35,12 +36,17 @@ class PredictionRequest(BaseModel):
     features: dict[str, float]
 
 
-@app.get("/")
+@app.get("/api-info")
 def home():
     return {
         "message": "Smart Energy Forecasting API is running",
         "model": "LightGBM"
     }
+
+
+@app.get("/", response_class=FileResponse, include_in_schema=False)
+def dashboard_home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html", media_type="text/html")
 
 
 @app.get("/health")

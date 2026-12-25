@@ -11,7 +11,7 @@ for (const module of ['app.js', 'charts.js', 'product.js']) {
 }
 const html = await readFile(path.join(source, 'index.html'), 'utf8');
 for (const asset of ['styles.css', 'app.js', 'brand.svg']) {
-  if (!html.includes('"' + asset + '"')) throw new Error('Missing asset reference: ' + asset);
+  if (!html.includes('"/dashboard/' + asset + '"')) throw new Error('Missing asset reference: ' + asset);
 }
 await cp(source, output, { recursive: true });
 console.log('Dashboard assets validated and built to dist/');

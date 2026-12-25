@@ -3,6 +3,39 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 
+def test_dashboard_homepage_and_asset_paths():
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin
+
+    class AssetParser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.assets = []
+
+        def handle_starttag(self, tag, attrs):
+            attributes = dict(attrs)
+            if tag == "link" and attributes.get("rel") in ("icon", "stylesheet"):
+                self.assets.append(attributes["href"])
+            elif tag in ("script", "img") and "src" in attributes:
+                self.assets.append(attributes["src"])
+
+    client = TestClient(app)
+    home = client.get("/")
+    dashboard = client.get("/dashboard/")
+    assert home.status_code == dashboard.status_code == 200
+    assert "text/html" in home.headers["content-type"]
+    assert home.content == dashboard.content
+    parser = AssetParser()
+    parser.feed(home.text)
+    assert parser.assets
+    for page in ("/", "/dashboard/"):
+        for asset in parser.assets:
+            assert client.get(urljoin(page, asset)).status_code == 200
+    assert client.get("/api-info").json() == {
+        "message": "Smart Energy Forecasting API is running", "model": "LightGBM"
+    }
+
+
 def test_dashboard_assets():
     client = TestClient(app)
     for path in ("/dashboard/", "/dashboard/styles.css", "/dashboard/app.js",
